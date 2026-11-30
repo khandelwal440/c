@@ -51,14 +51,11 @@
     <div class="dots" aria-hidden="true"></div>
     <h1 id="gate-title" class="gate__title">ARE YOU 21+?</h1>
     <div class="dots" aria-hidden="true"></div>
-    <p class="gate__sub">Select your date of birth to enter the cosmos.</p>
-    <form class="dob" id="ageForm" novalidate>
-      <label class="dob__f"><span>Day</span><select id="dobD" required><option value="">DD</option></select></label>
-      <label class="dob__f"><span>Month</span><select id="dobM" required><option value="">MM</option></select></label>
-      <label class="dob__f dob__f--y"><span>Year</span><select id="dobY" required><option value="">YYYY</option></select></label>
-      <button class="pill pill--big" type="submit">Enter <svg><use href="#i-star"/></svg></button>
-    </form>
-    <p class="gate__err" id="ageErr" role="alert"></p>
+    <p class="gate__sub">Please confirm you are 21 or older to enter the cosmos.</p>
+    <div class="yn" id="ageChoice">
+      <button class="pill pill--big yn__yes" id="ageYes" type="button">Yes, I'm 21+ <svg><use href="#i-star"/></svg></button>
+      <button class="pill pill--big yn__no" id="ageNo" type="button">No</button>
+    </div>
     <p class="gate__denied" id="denied" hidden>Sorry, you must be 21 or older to enter COSMOS.<br><span>The cosmos will wait for you.</span></p>
   </div>
   <p class="gate__legal">This website contains information about cannabis-based products and is intended only for adults of legal age. By entering you confirm you are 21 or older and agree to view this content in accordance with the laws of your jurisdiction.</p>

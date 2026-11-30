@@ -116,34 +116,16 @@ import('./orb.js').then(m => { Orb = window.__cosmosOrb = m.createOrb($('#orb'))
 /* ---------------------------------------------------------
    1. AGE GATE — every visit: date of birth → must be 21+ → site opens
    --------------------------------------------------------- */
-const MIN_AGE = 21;
-const gate = $('#gate'), form = $('#ageForm'), err = $('#ageErr');
-const dD = $('#dobD'), dM = $('#dobM'), dY = $('#dobY');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-for (let d = 1; d <= 31; d++) dD.add(new Option(String(d).padStart(2, '0'), d));
-MONTHS.forEach((m, i) => dM.add(new Option(m, i + 1)));
-const thisYear = new Date().getFullYear();
-for (let y = thisYear; y >= thisYear - 100; y--) dY.add(new Option(y, y));
+// two buttons: YES (21+) opens the site, NO shows the "come back later" message
+const gate = $('#gate'), yes = $('#ageYes'), no = $('#ageNo');
 let done = false;
-[dD, dM, dY].forEach(s => s.addEventListener('change', () => {
-  err.textContent = '';
-  Space.warp([dD, dM, dY].filter(x => x.value).length * .06);
-}));
-form.addEventListener('submit', e => {
-  e.preventDefault();
+yes.addEventListener('pointerenter', () => !done && Space.warp(.12));   // stars lean forward when you hover YES
+yes.addEventListener('pointerleave', () => !done && Space.calm());
+yes.addEventListener('click', () => { if (done) return; done = true; enter(); });
+no.addEventListener('click', () => {
   if (done) return;
-  if (!dD.value || !dM.value || !dY.value) { err.textContent = 'Please select your full date of birth.'; return; }
-  const y = +dY.value, m = +dM.value, d = +dD.value;
-  if (new Date(y, m - 1, d).getMonth() !== m - 1) { err.textContent = 'That date does not exist. Please check the day.'; return; }
-  const now = new Date();
-  let age = now.getFullYear() - y;
-  if (now.getMonth() < m - 1 || (now.getMonth() === m - 1 && now.getDate() < d)) age--;
-  if (age < MIN_AGE) {
-    Space.calm(); form.hidden = true; err.textContent = ''; $('.gate__sub').hidden = true; $('#denied').hidden = false;
-    return;
-  }
-  done = true;
-  enter();
+  Space.calm();
+  $('#ageChoice').hidden = true; $('.gate__sub').hidden = true; $('#denied').hidden = false;
 });
 async function enter() {
   Space.warp(1);
