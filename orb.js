@@ -405,6 +405,31 @@ export function createOrb(canvas) {
   disk.rotation.x = -Math.PI / 2 + .22;
   root.add(disk);
 
+  /* --- 3D product pouch (Collection): puffed stand-up pouch, front + back artwork --- */
+  const PW = 1.5, PH = 2.1;                          // same 300:420 ratio as the artwork
+  function pouchGeo(back) {
+    const g = new THREE.PlaneGeometry(PW, PH, 60, 84), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / (PW / 2), v = p.getY(i) / (PH / 2);
+      const seal = 1 - sstep(.8, .9, v);              // flat crimped seal at the top
+      const puff = .2 * Math.pow(Math.max(0, 1 - u * u), .5) * Math.pow(Math.max(0, 1 - v * v), .32) * seal;
+      p.setZ(i, puff);
+    }
+    g.computeVertexNormals();
+    if (back) g.rotateY(Math.PI);
+    return g;
+  }
+  const pMatOpts = { roughness: .3, metalness: .08, clearcoat: .9, clearcoatRoughness: .22, alphaTest: .5, envMapIntensity: .9 };
+  const pFront = new THREE.MeshPhysicalMaterial({ ...pMatOpts, color: 0xffffff });
+  const pBack = new THREE.MeshPhysicalMaterial({ ...pMatOpts, color: 0xffffff });
+  const pouchRoot = new THREE.Group(), pouchTilt = new THREE.Group();
+  pouchTilt.add(new THREE.Mesh(pouchGeo(false), pFront), new THREE.Mesh(pouchGeo(true), pBack));
+  pouchRoot.add(pouchTilt); scene.add(pouchRoot);
+  pouchRoot.visible = false;
+  let pouchTex = [], pouchIdx = -1;
+  const pc = { vis: 0, x: -.3, y: 0, s: 1, ry: 0, rx: .08 };
+  let pt = { ...pc, idx: 0 };
+
   /* --- state --- */
   const cur = { x: 0, y: 0, s: 1, ry: 0, rx: 0, z: 0 };
   let target = { x: 0, y: 0, s: 1, ry: 0, rx: 0, z: 0 }, look = LOOKS.base, introK = 0, introTarget = 0;
@@ -478,6 +503,22 @@ export function createOrb(canvas) {
     diskU.uO.value = L.disk; diskU.uTime.value = t;
     beam.visible = L.beam > .01; belt.visible = L.belt > .01; disk.visible = L.disk > .01;
 
+    // product pouch: same damped, scroll-scrubbed motion as the leaf
+    for (const key in pc) pc[key] += (pt[key] - pc[key]) * k;
+    pouchRoot.visible = pc.vis > .01 && pouchTex.length > 0;
+    if (pouchRoot.visible) {
+      if (pt.idx !== pouchIdx && pouchTex[pt.idx]) {
+        pouchIdx = pt.idx;
+        pFront.map = pouchTex[pouchIdx].front; pBack.map = pouchTex[pouchIdx].back;
+        pFront.needsUpdate = pBack.needsUpdate = true;
+      }
+      const ev = 1 - Math.pow(1 - pc.vis, 3);
+      pouchRoot.position.set(pc.x * halfW, pc.y * halfH - (1 - ev) * 2.4, (1 - ev) * -2);
+      pouchRoot.scale.setScalar(pc.s * (.6 + .4 * ev));
+      pouchTilt.rotation.set(pc.rx + Math.sin(t * .6) * .04 + my * .15, pc.ry + Math.sin(t * .45) * .08 + mx * .25, Math.sin(t * .35) * .03);
+      pouchTilt.position.y = Math.sin(t * .8) * .05;
+    }
+
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
@@ -492,6 +533,15 @@ export function createOrb(canvas) {
     },
     intro() { introTarget = 1; },
     setDesk(v) { deskTarget = v; },
+    // canvases → textures, one {front, back} per product
+    setPouchTextures(list) {
+      pouchTex = list.map(({ front, back }) => {
+        const mk = cv => { const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return tx; };
+        return { front: mk(front), back: mk(back) };
+      });
+    },
+    // { vis 0..1, x, y, s, ry, rx, idx }
+    setPouch(p) { pt = { ...pt, ...p }; },
     debug: () => ({ cur: { ...cur }, target: { ...target } }),
     // screen-space positions of the 7 blade tips (for the feature callouts)
     tips() {

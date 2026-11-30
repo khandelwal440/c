@@ -14,23 +14,23 @@ const isMobile = () => innerWidth < 860;
    PRODUCTS
    --------------------------------------------------------- */
 const PRODUCTS = [
-  { key: 'elevator', name: 'Space Elevator', sub: 'Nirvana', pose: '-0.3,0,1.4,6.75,0.12',
+  { key: 'elevator', name: 'Space Elevator', sub: 'Nirvana', pose: '-0.3,2.6,1.4,6.75,0.12',
     tag: 'Ascend, slowly.',
     copy: 'A gentle, steady rise above the noise. For the moments you want to leave the ground floor of your day behind and take the long way up.',
     specs: [['Feel', 'Ascent'], ['Pace', 'Unhurried'], ['Moment', 'Evening']] },
-  { key: 'moon', name: "Goldilocks'", sub: 'Moonwalk Bytes', pose: '-0.3,0,1.45,5.85,-0.08',
+  { key: 'moon', name: "Goldilocks'", sub: 'Moonwalk Bytes', pose: '-0.3,2.6,1.45,5.85,-0.08',
     tag: 'Not too much. Not too little. Just right.',
     copy: 'Small, measured bites for an easy walk across the lunar surface. Light steps, soft gravity, nothing to rush.',
     specs: [['Feel', 'Light'], ['Format', 'Bites'], ['Moment', 'Anytime']] },
-  { key: 'belt', name: 'Asteroid Belt', sub: '', pose: '-0.3,0,1.15,6.55,0.35',
+  { key: 'belt', name: 'Asteroid Belt', sub: '', pose: '-0.3,2.6,1.15,6.55,0.35',
     tag: 'A thousand small worlds, held in one ring.',
     copy: 'For gathering scattered thoughts back into a steady orbit. Everything keeps moving, just in the same direction again.',
     specs: [['Feel', 'Grounded'], ['Pace', 'Steady'], ['Moment', 'Daytime']] },
-  { key: 'hole', name: 'Event Horizon', sub: '', pose: '-0.3,0,1.2,6.283,0.18',
+  { key: 'hole', name: 'Event Horizon', sub: '', pose: '-0.3,2.6,1.2,6.283,0.18',
     tag: 'Where the outside world stops pulling.',
     copy: 'Deep, enveloping and still. Cross the line where the old noise can no longer follow you in.',
     specs: [['Feel', 'Deep'], ['Pace', 'Still'], ['Moment', 'Night']] },
-  { key: 'sing', name: 'Singularity', sub: '', pose: '-0.3,0,1.3,6.283,0',
+  { key: 'sing', name: 'Singularity', sub: '', pose: '-0.3,2.6,1.3,6.283,0',
     tag: 'Everything, in a single point.',
     copy: 'Our most concentrated expression. One point of focus, infinite depth.',
     specs: [['Feel', 'Focused'], ['Strength', 'Concentrated'], ['For', 'Experienced']] },
@@ -64,12 +64,12 @@ function glyph(art, c, u) {
   }
   return '';
 }
-function pouchSVG(p, u) {
+function pouchSVG(p, u, T = false) {   // T = texture mode: stand-alone SVG, no text (drawn on canvas instead)
   const c = POUCH[p.art];
   const name = p.name.toUpperCase(), sub = (p.sub || '').toUpperCase();
   const leaf = (x, y, s, col) => `<use href="#i-leaf" x="${x - 60 * s}" y="${y - 70 * s}" width="${120 * s}" height="${100 * s}" style="color:${col}"/>`;
-  return `<svg class="pouch" viewBox="0 0 300 420" role="img" aria-label="Sample COSMOS pouch: ${p.name} ${p.sub || ''}">
-  <defs>
+  return `<svg ${T ? 'xmlns="http://www.w3.org/2000/svg" width="600" height="840"' : 'class="pouch"'} viewBox="0 0 300 420" role="img" aria-label="Sample COSMOS pouch: ${p.name} ${p.sub || ''}">
+  <defs>${T ? LEAF_SYMBOL : ''}
     <linearGradient id="body${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.c2}"/><stop offset="1" stop-color="${c.c1}"/></linearGradient>
     <linearGradient id="gloss${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".18" stop-color="#fff" stop-opacity=".28"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
     <radialGradient id="win${u}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#2b1b6b"/><stop offset="1" stop-color="#0a0618"/></radialGradient>
@@ -81,28 +81,84 @@ function pouchSVG(p, u) {
     <clipPath id="clipW${u}"><circle cx="150" cy="205" r="88"/></clipPath>
     <clipPath id="clipP${u}"><path d="M20 14 H280 L284 44 Q291 220 287 378 Q285 410 255 412 H45 Q15 410 13 378 Q9 220 16 44 Z"/></clipPath>
   </defs>
-  <ellipse cx="150" cy="414" rx="120" ry="7" fill="#000" opacity=".35"/>
+  ${T ? '' : '<ellipse cx="150" cy="414" rx="120" ry="7" fill="#000" opacity=".35"/>'}
   <g clip-path="url(#clipP${u})">
     <rect width="300" height="420" fill="url(#body${u})"/>
     ${leaf(58, 330, .55, c.ink + '22')}${leaf(250, 120, .7, c.ink + '1a')}
     <rect x="0" y="14" width="300" height="20" fill="#000" opacity=".12"/>
     <path d="M0 34 ${Array.from({ length: 38 }, (_, k) => `L${k * 8 + 4} ${k % 2 ? 34 : 30}`).join(' ')} L300 34" fill="none" stroke="#000" stroke-opacity=".18"/>
-    <text x="150" y="70" text-anchor="middle" font-family="Montserrat" font-size="25" letter-spacing="3" fill="${c.ink}">C<tspan fill="transparent">O</tspan>SMOS</text>
+    ${T ? '' : `<text x="150" y="70" text-anchor="middle" font-family="Montserrat" font-size="25" letter-spacing="3" fill="${c.ink}">C<tspan fill="transparent">O</tspan>SMOS</text>`}
     ${leaf(129.5, 66, .19, c.acc)}
     <g clip-path="url(#clipW${u})"><rect x="60" y="115" width="180" height="180" fill="url(#win${u})"/>
       ${STARS.map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k % 3 ? 1.2 : 1.8}" fill="#fff" opacity=".8"/>`).join('')}
       ${glyph(p.art, c, u)}</g>
     <circle cx="150" cy="205" r="88" fill="none" stroke="${c.acc}" stroke-width="2.5"/>
-    <text x="150" y="324" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="${name.length > 12 ? 19 : 22}" fill="${c.ink}">${name}</text>
+    ${T ? '' : `<text x="150" y="324" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="${name.length > 12 ? 19 : 22}" fill="${c.ink}">${name}</text>
     ${sub ? `<text x="150" y="346" text-anchor="middle" font-family="Unbounded" font-weight="700" font-size="13" fill="${c.ink}" opacity=".85">${sub}</text>` : ''}
     <text x="150" y="${sub ? 368 : 352}" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="10" letter-spacing="1.5" fill="${c.ink}" opacity=".75">${c.line.toUpperCase()}</text>
     <circle cx="252" cy="384" r="17" fill="${c.ink}"/><text x="252" y="388.5" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="${c.c1}">21+</text>
-    <text x="34" y="390" font-family="Space Grotesk" font-weight="700" font-size="8.5" letter-spacing="1.3" fill="${c.ink}" opacity=".6">SAMPLE PACKAGING</text>
-    <rect width="300" height="420" fill="url(#gloss${u})"/>
+    <text x="34" y="390" font-family="Space Grotesk" font-weight="700" font-size="8.5" letter-spacing="1.3" fill="${c.ink}" opacity=".6">SAMPLE PACKAGING</text>`}
+    ${T ? '' : `<rect width="300" height="420" fill="url(#gloss${u})"/>`}
   </g>
   <path d="M20 14 H280 L284 44 Q291 220 287 378 Q285 410 255 412 H45 Q15 410 13 378 Q9 220 16 44 Z" fill="none" stroke="#fff" stroke-opacity=".25"/>
   <path d="M10 46 L18 50 L10 54" fill="none" stroke="#000" stroke-opacity=".3"/>
 </svg>`;
+}
+
+/* --- pouch artwork → canvas textures for the 3D pouch (front + back) --- */
+const LEAF_SYMBOL = '<symbol id="i-leaf" viewBox="-60 -70 120 100"><g fill="currentColor"><path d="M0,0 Q4,-34 0,-68 Q-4,-34 0,0Z"/><path transform="rotate(47)" d="M0,0 Q3.5,-30 0,-60 Q-3.5,-30 0,0Z"/><path transform="rotate(-47)" d="M0,0 Q3.5,-30 0,-60 Q-3.5,-30 0,0Z"/><path transform="rotate(100)" d="M0,0 Q3,-24 0,-48 Q-3,-24 0,0Z"/><path transform="rotate(-100)" d="M0,0 Q3,-24 0,-48 Q-3,-24 0,0Z"/><path transform="rotate(135)" d="M0,0 Q2.4,-16 0,-32 Q-2.4,-16 0,0Z"/><path transform="rotate(-135)" d="M0,0 Q2.4,-16 0,-32 Q-2.4,-16 0,0Z"/></g></symbol>';
+const POUCH_PATH = 'M20 14 H280 L284 44 Q291 220 287 378 Q285 410 255 412 H45 Q15 410 13 378 Q9 220 16 44 Z';
+async function pouchTextures(p, u) {
+  const c = POUCH[p.art];
+  await Promise.all(['800 22px Unbounded', '700 13px Unbounded', '700 10px "Space Grotesk"', '500 10px "Space Grotesk"', '400 25px Montserrat']
+    .map(f => document.fonts.load(f).catch(() => null)));
+  // front: the SVG artwork (without text) rasterised, then the text drawn in the page's web fonts
+  const url = URL.createObjectURL(new Blob([pouchSVG(p, u, true)], { type: 'image/svg+xml' }));
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+  const front = document.createElement('canvas'); front.width = 600; front.height = 840;
+  const g = front.getContext('2d');
+  g.drawImage(img, 0, 0, 600, 840); URL.revokeObjectURL(url);
+  g.scale(2, 2); g.fillStyle = c.ink; g.textBaseline = 'alphabetic';
+  const txt = (s, x, y, font, { a = 1, ls = 0, align = 'center', col = c.ink } = {}) => {
+    g.save(); g.font = font; g.globalAlpha = a; g.letterSpacing = ls + 'px'; g.textAlign = align; g.fillStyle = col; g.fillText(s, x, y); g.restore();
+  };
+  g.font = '400 25px Montserrat'; g.letterSpacing = '3px';
+  const w = g.measureText('COSMOS').width, x0 = 150 - w / 2, wCO = g.measureText('CO').width;
+  txt('C', x0, 70, '400 25px Montserrat', { ls: 3, align: 'left' });
+  txt('SMOS', x0 + wCO, 70, '400 25px Montserrat', { ls: 3, align: 'left' });
+  const name = p.name.toUpperCase(), sub = (p.sub || '').toUpperCase();
+  txt(name, 150, 324, `800 ${name.length > 12 ? 19 : 22}px Unbounded`);
+  if (sub) txt(sub, 150, 346, '700 13px Unbounded', { a: .85 });
+  txt(c.line.toUpperCase(), 150, sub ? 368 : 352, '700 10px "Space Grotesk"', { a: .75, ls: 1.5 });
+  txt('21+', 252, 388.5, '700 12px "Space Grotesk"', { col: c.c1 });
+  txt('SAMPLE PACKAGING', 34, 390, '700 8.5px "Space Grotesk"', { a: .6, ls: 1.3, align: 'left' });
+
+  // back: brand panel, info box, barcode
+  const back = document.createElement('canvas'); back.width = 600; back.height = 840;
+  const b = back.getContext('2d'); b.scale(2, 2);
+  b.save(); b.clip(new Path2D(POUCH_PATH));
+  const gr = b.createLinearGradient(300, 0, 0, 420); gr.addColorStop(0, c.c2); gr.addColorStop(1, c.c1);
+  b.fillStyle = gr; b.fillRect(0, 0, 300, 420);
+  b.fillStyle = 'rgba(0,0,0,.14)'; b.fillRect(0, 0, 300, 420); b.fillRect(0, 14, 300, 20);
+  const bt = (s, x, y, font, o = {}) => { b.save(); b.font = font; b.globalAlpha = o.a ?? 1; b.letterSpacing = (o.ls || 0) + 'px'; b.textAlign = o.align || 'left'; b.fillStyle = o.col || c.ink; b.fillText(s, x, y); b.restore(); };
+  bt('COSMOS', 150, 78, '400 22px Montserrat', { ls: 4, align: 'center' });
+  bt('LIFE BEYOND THIS ORBIT', 150, 96, '700 8px "Space Grotesk"', { ls: 2, align: 'center', a: .7 });
+  b.fillStyle = 'rgba(255,255,255,.1)'; b.strokeStyle = c.acc; b.lineWidth = 1;
+  b.beginPath(); b.roundRect(30, 116, 240, 168, 12); b.fill(); b.globalAlpha = .6; b.stroke(); b.globalAlpha = 1;
+  bt('ABOUT THIS POUCH', 46, 140, '700 8.5px "Space Grotesk"', { ls: 1.4, col: c.acc });
+  bt(p.name.toUpperCase(), 46, 162, '700 12px Unbounded');
+  if (p.sub) bt(p.sub.toUpperCase(), 46, 178, '700 9px Unbounded', { a: .85 });
+  ['Sample packaging for review.', 'Ingredients, dose and batch', 'details to follow on the final print.'].forEach((l, i) => bt(l, 46, 204 + i * 15, '500 10px "Space Grotesk"', { a: .85 }));
+  bt('FOR ADULTS 21+ ONLY · KEEP AWAY FROM CHILDREN', 46, 268, '700 7px "Space Grotesk"', { ls: .8, a: .75 });
+  // barcode
+  b.fillStyle = '#fff'; b.beginPath(); b.roundRect(36, 310, 120, 62, 6); b.fill();
+  b.fillStyle = '#111'; let bx = 44, sd = 7;
+  while (bx < 146) { sd = (sd * 9301 + 49297) % 233280; const bw = 1 + (sd % 3); b.fillRect(bx, 318, bw, 40); bx += bw + 1 + ((sd >> 3) % 2); }
+  b.font = '600 7px "Space Grotesk"'; b.fillText('8 901234 567890', 54, 367);
+  bt('info@cosmoscannabis.in', 264, 372, '600 8px "Space Grotesk"', { align: 'right', a: .8 });
+  b.restore();
+  return { front, back };
 }
 
 $('#collection').innerHTML = PRODUCTS.map((p, i) => `
@@ -245,7 +301,13 @@ const Space = (() => {
    THREE.JS ORB — loaded lazily; site still works without WebGL
    --------------------------------------------------------- */
 let Orb = null;
-import('./orb.js').then(m => { Orb = window.__cosmosOrb = m.createOrb($('#orb')); }).catch(err => console.warn('Orb unavailable:', err));
+import('./orb.js').then(m => {
+  Orb = window.__cosmosOrb = m.createOrb($('#orb'));
+  // draw every sample pouch into textures for the 3D pouch shown in the Collection
+  Promise.all(POUCHES.map((p, i) => pouchTextures(p, 't' + i)))
+    .then(list => { Orb.setPouchTextures(list); onScroll(); })
+    .catch(err => console.warn('Pouch textures failed:', err));
+}).catch(err => console.warn('Orb unavailable:', err));
 
 /* ---------------------------------------------------------
    1. AGE GATE — shown on every visit: "Are you 21 or older?" YES → site opens, NO → message
@@ -324,6 +386,7 @@ const scenes = $$('.scene').map(el => {
   const hold = el.dataset.hold !== undefined ? +el.dataset.hold : .55;   // 0 = fully scroll-scrubbed keyframe
   return { el, pose: { x, y, s, ry, rx, z }, hold, look: el.dataset.look, name: el.dataset.name };
 });
+const prodScenes = scenes.filter(s => /^p\d/.test(s.el.id));
 const sideName = $('#sideName'), sideBar = $('#sideBar'), navLinks = $$('.nav a');
 let brandBase = 0;
 const s2 = $('#s2'), s2lines = $$('.s2__big .ln');
@@ -332,6 +395,7 @@ function poseFor(p) {
   if (!isMobile()) return p;
   // phones: once the leaf has lifted off the desk, move it into the upper half so text fits below
   const lift = smooth(clamp(scrollY / (innerHeight * .95)));
+  if (p.y > 1.5) return { ...p, x: 0, y: p.y + .6 };    // "off-screen" poses stay fully off-screen on phones
   return { ...p, x: p.x * .12, y: p.y * .4 + .3 * lift, s: p.s * lerp(1, .78, lift) };
 }
 
@@ -354,6 +418,24 @@ function onScroll() {
   const A = poseFor(cur.pose), B = poseFor(next.pose);
   const pose = { x: lerp(A.x, B.x, m), y: lerp(A.y, B.y, m), s: lerp(A.s, B.s, m), ry: lerp(A.ry, B.ry, m), rx: lerp(A.rx, B.rx, m), z: lerp(A.z, B.z, m) };
   Orb && Orb.setTarget(pose, cur.look, next.look, m);
+
+  // 3D product pouch: rises in with the Collection, holds facing you, then spins a full turn into the
+  // next product (the artwork swaps while its back is turned) — the same scroll motion as the leaf
+  if (Orb && Orb.setPouch) {
+    const cr = $('#collection').getBoundingClientRect();
+    const vis = clamp(Math.min((vh * .95 - cr.top) / (vh * .55), (cr.bottom - vh * .3) / (vh * .45)));
+    let k = prodScenes.findIndex(s => { const r = s.el.getBoundingClientRect(); return vh / 2 >= r.top && vh / 2 < r.bottom; });
+    let tt = 0;
+    if (k < 0) k = cr.top > 0 ? 0 : prodScenes.length - 1;
+    else { const r = prodScenes[k].el.getBoundingClientRect(); tt = clamp((vh / 2 - r.top) / r.height); }
+    const spin = k < prodScenes.length - 1 ? smooth(clamp((tt - .5) / .5)) : 0;
+    const mob = isMobile();
+    Orb.setPouch({
+      vis, idx: Math.min(prodScenes.length - 1, k + (spin > .5 ? 1 : 0)),
+      x: mob ? 0 : -.32, y: mob ? .3 : -.02, s: mob ? .78 : 1.05,
+      ry: Math.PI * 2 * (k + spin) - .35, rx: .06,
+    });
+  }
 
   // hero desk fades away as the leaf lifts off the mat
   Orb && Orb.setDesk && Orb.setDesk(1 - smooth(clamp(y / (vh * .95))));
