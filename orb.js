@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Looks: every field is blended between scenes.
 const LOOKS = {
-  base:     { col: [.20, .52, .035], em: [.012, .04, 0], metal: .25, rough: .26, glow: .35, glowC: [.5, .75, .2],  rimC: [.65, 1, .3],   size: 1,   beam: 0, belt: 0, disk: 0, core: 1, scan: 0 },
+  base:     { col: [.20, .52, .035], em: [.012, .04, 0], metal: .25, rough: .26, glow: .35, glowC: [.5, .75, .2],  rimC: [.65, 1, .3],   size: 1,   beam: 0, belt: 0, disk: 0, core: 1, scan: 1 },
   elevator: { col: [.26, .66, .06], em: [.03, .09, .005], metal: .3,  rough: .2,  glow: .55, glowC: [.6, .95, .4],  rimC: [.8, 1, .55],   size: 1,   beam: 1, belt: 0, disk: 0, core: 1.4, scan: 0 },
   moon:     { col: [1.0, .50, .09], em: [.02, .01, 0],   metal: 1,   rough: .2,  glow: .35, glowC: [1, .75, .35],  rimC: [1, .85, .5],   size: 1,   beam: 0, belt: 0, disk: 0, core: .8, scan: 0 },
   belt:     { col: [.22, .17, 1.0], em: [.01, .01, .05], metal: .65, rough: .24, glow: .45, glowC: [.5, .45, 1],   rimC: [.75, .7, 1],   size: .85, beam: 0, belt: 1, disk: 0, core: 1, scan: 0 },
