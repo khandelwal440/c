@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COSMOS — Life Beyond This Orbit</title>
-<meta name="description" content="COSMOS — an out-of-this-world experience. Clear the noise, turn inward, build, enlighten and grow. For adults 21+.">
+<meta name="description" content="COSMOS — an out-of-this-world cannabis experience from India. Clear the noise, turn inward, build, enlighten and grow. For adults 21+.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Montserrat:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Montserrat:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 </head>
@@ -30,131 +30,195 @@
         <path class="ray" style="--r:-135deg;--i:3" d="M0,0 Q2.6,-23 0,-46 Q-2.6,-23 0,0Z"/>
       </g>
     </symbol>
+    <symbol id="i-leaf" viewBox="-60 -70 120 100"><g fill="currentColor"><path d="M0,0 Q4,-34 0,-68 Q-4,-34 0,0Z"/><path transform="rotate(47)" d="M0,0 Q3.5,-30 0,-60 Q-3.5,-30 0,0Z"/><path transform="rotate(-47)" d="M0,0 Q3.5,-30 0,-60 Q-3.5,-30 0,0Z"/><path transform="rotate(100)" d="M0,0 Q3,-24 0,-48 Q-3,-24 0,0Z"/><path transform="rotate(-100)" d="M0,0 Q3,-24 0,-48 Q-3,-24 0,0Z"/><path transform="rotate(135)" d="M0,0 Q2.4,-16 0,-32 Q-2.4,-16 0,0Z"/><path transform="rotate(-135)" d="M0,0 Q2.4,-16 0,-32 Q-2.4,-16 0,0Z"/></g></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3z M3 7l9 6 9-6"/></symbol>
+    <symbol id="i-planet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10.5" ry="3.6" transform="rotate(-20 12 12)"/></g></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M9 3h6 M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3 M7 15h10"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></symbol>
   </defs>
 </svg>
 
 <canvas id="space" aria-hidden="true"></canvas>
 <canvas id="orb" aria-hidden="true"></canvas>
-<div class="vignette" aria-hidden="true"></div>
-<div class="grain" aria-hidden="true"></div>
-<div class="cursor" aria-hidden="true"><span class="cursor__dot"></span><span class="cursor__ring"></span></div>
 
-<!-- ============ 1. AGE VERIFICATION (first page) ============ -->
+<!-- ============ 1. AGE VERIFICATION (first page, every visit) ============ -->
 <section id="gate" class="gate" aria-labelledby="gate-title">
-  <div class="gate__top mono"><span>AGE VERIFICATION</span><span>21+ ONLY</span></div>
   <div class="gate__body">
     <div class="wordmark gate__logo" aria-label="COSMOS">
       <span class="wm-l">C</span><svg class="wm-o" viewBox="-85 -100 170 135" aria-hidden="true"></svg><span class="wm-l">S</span><span class="wm-l">M</span><span class="wm-l">O</span><span class="wm-l">S</span>
     </div>
-    <h1 id="gate-title" class="gate__title">Are you 21 or older?</h1>
-    <p class="gate__sub">Please select your date of birth to enter.</p>
+    <div class="dots" aria-hidden="true"></div>
+    <h1 id="gate-title" class="gate__title">ARE YOU 21+?</h1>
+    <div class="dots" aria-hidden="true"></div>
+    <p class="gate__sub">Select your date of birth to enter the cosmos.</p>
     <form class="dob" id="ageForm" novalidate>
-      <label class="dob__f"><span class="mono">Day</span><select id="dobD" required><option value="">DD</option></select></label>
-      <label class="dob__f"><span class="mono">Month</span><select id="dobM" required><option value="">MM</option></select></label>
-      <label class="dob__f dob__f--y"><span class="mono">Year</span><select id="dobY" required><option value="">YYYY</option></select></label>
-      <button class="dob__go" type="submit" id="ageGo">Enter <span aria-hidden="true">→</span></button>
+      <label class="dob__f"><span>Day</span><select id="dobD" required><option value="">DD</option></select></label>
+      <label class="dob__f"><span>Month</span><select id="dobM" required><option value="">MM</option></select></label>
+      <label class="dob__f dob__f--y"><span>Year</span><select id="dobY" required><option value="">YYYY</option></select></label>
+      <button class="pill pill--big" type="submit">Enter <svg><use href="#i-star"/></svg></button>
     </form>
-    <p class="gate__err mono" id="ageErr" role="alert"></p>
-    <p class="gate__denied" id="denied" hidden>Sorry, you must be 21 or older to enter COSMOS.<br><span class="mono">The cosmos will wait for you.</span></p>
+    <p class="gate__err" id="ageErr" role="alert"></p>
+    <p class="gate__denied" id="denied" hidden>Sorry, you must be 21 or older to enter COSMOS.<br><span>The cosmos will wait for you.</span></p>
   </div>
-  <p class="gate__legal mono">This website contains information about cannabis-based products and is intended only for adults of legal age. By entering you confirm you are 21 or older and agree to view this content in accordance with the laws of your jurisdiction.</p>
+  <p class="gate__legal">This website contains information about cannabis-based products and is intended only for adults of legal age. By entering you confirm you are 21 or older and agree to view this content in accordance with the laws of your jurisdiction.</p>
 </section>
 
-<!-- ============ 2. ECLIPSE LOGO REVEAL ============ -->
+<!-- ============ 2. LEAF LOGO REVEAL ============ -->
 <div id="reveal" class="reveal" aria-hidden="true">
   <div class="reveal__sun"></div>
   <div class="wordmark wordmark--reveal" id="revealMark">
     <span class="wm-l">C</span><svg class="wm-o" viewBox="-85 -100 170 135"></svg><span class="wm-l">S</span><span class="wm-l">M</span><span class="wm-l">O</span><span class="wm-l">S</span>
   </div>
-  <p class="reveal__tag mono">LIFE BEYOND THIS ORBIT</p>
+  <p class="reveal__tag">LIFE BEYOND THIS ORBIT</p>
 </div>
 
-<!-- ============ CHROME: giant brand that shrinks into the header, nav, side tab ============ -->
-<a href="#top" class="brand wordmark" id="brand" aria-label="COSMOS home">
-  <span class="wm-l">C</span><svg class="wm-o" viewBox="-85 -100 170 135" aria-hidden="true"></svg><span class="wm-l">S</span><span class="wm-l">M</span><span class="wm-l">O</span><span class="wm-l">S</span>
-</a>
-<p class="brand-tag mono" id="brandTag">MADE FOR THE MIND. BUILT FOR THE SOUL.</p>
+<!-- ============ HEADER: pills left · logo centre · pills right ============ -->
+<header class="hdr" id="hdr">
+  <button class="pill hdr__menu" id="menuBtn" aria-expanded="false" aria-controls="nav"><span class="burger"></span>Menu</button>
+  <nav class="hdr__nav" id="nav" aria-label="Main">
+    <a class="pill" href="#collection">Collection</a>
+    <a class="pill" href="#inside">Inside</a>
+    <a class="pill" href="#origin">Origin</a>
+    <a class="pill" href="#why">The leaf</a>
+  </nav>
+  <a href="#top" class="wordmark brand" id="brand" aria-label="COSMOS home">
+    <span class="wm-l">C</span><svg class="wm-o" viewBox="-85 -100 170 135" aria-hidden="true"></svg><span class="wm-l">S</span><span class="wm-l">M</span><span class="wm-l">O</span><span class="wm-l">S</span>
+  </a>
+  <div class="hdr__right">
+    <a class="pill hdr__contact" href="#contact">Contact</a>
+    <a class="pill" href="mailto:info@cosmoscannabis.in?subject=Enquiry">Enquire <svg><use href="#i-mail"/></svg></a>
+  </div>
+</header>
 
-<nav class="nav" id="nav" aria-label="Main">
-  <a href="#top" class="roll">Intro</a>
-  <a href="#features" class="roll">Philosophy</a>
-  <a href="#p1" class="roll">Collection</a>
-  <a href="#contact" class="roll">Contact</a>
-</nav>
-
-<aside class="sidetab mono" id="sidetab" aria-hidden="true">
-  <span class="sidetab__txt">COSMOS-01 &nbsp;·&nbsp; <span id="sideName">THE LEAF</span></span>
-  <span class="sidetab__bar"><i id="sideBar"></i></span>
-</aside>
+<!-- floating round buttons (bottom-right), like the reference -->
+<div class="fab">
+  <a class="fab__btn" href="#collection" aria-label="See the collection"><svg><use href="#i-leaf"/></svg></a>
+  <a class="fab__btn" href="mailto:info@cosmoscannabis.in?subject=Enquiry" aria-label="Email COSMOS"><svg><use href="#i-mail"/></svg></a>
+</div>
 
 <main id="top">
 
-  <!-- 01 HERO -->
-  <!-- 01 HERO — the leaf lies on a star-chart cutting mat (3D desk scene in orb.js) -->
-  <!-- pose = x, y, scale, rotY, rotX, z(lift toward camera) -->
-  <section class="scene hero" data-pose="0,0,0.88,0,0,0" data-look="base">
-    <p class="hero__intro">Crafted to clear, calm and elevate in all the right ways. COSMOS makes the everyday feel celestial.</p>
-    <div class="hero__card">
-      <p class="hero__card-big">BORN IN INDIA,<br>FOR THE CURIOUS<br>AND THE CALLED.</p>
-      <p class="hero__card-small">The universe's most<br>considered cannabis<br>experience.</p>
+  <!-- ============ 01 HERO — pinned; the 3D leaf tumbles through four statements ============ -->
+  <!-- pose = x, y, scale, rotY, rotX, z  (x,y in half-screens; the leaf is drawn on the WebGL canvas above) -->
+  <div class="hero galaxy" id="hero">
+    <div class="hero__pin">
+      <div class="stage stage--0" data-stage="0">
+        <p class="hero__kicker">A cosmic cannabis experience</p>
+        <div class="dots"></div>
+        <h1 class="hero__title">LIFE BEYOND</h1>
+        <div class="dots"></div>
+        <p class="hero__sub">THIS ORBIT</p>
+        <div class="hero__foot">
+          <p>Out-of-this-world experiences from the heart of India. Crafted for those who sense there is more.</p>
+          <a class="pill pill--big" href="#collection">Explore the range</a>
+        </div>
+      </div>
+      <div class="stage stage--1" data-stage="1">
+        <h2 class="huge">A NEW ANGLE<br>ON CALM</h2>
+      </div>
+      <div class="stage stage--2" data-stage="2">
+        <h2 class="huge">UNWRAP THE<br>UNIVERSE</h2>
+        <div class="stage__side">
+          <p class="lead">Clear the clutter from your mind and body and you'll find a universe waiting.</p>
+          <p class="small">Build, enlighten and grow, one slow orbit at a time. That's the COSMOS idea, in every leaf.</p>
+          <a class="pill pill--big" href="mailto:info@cosmoscannabis.in?subject=Enquiry">Enquire now</a>
+        </div>
+      </div>
+      <div class="stage stage--3" data-stage="3">
+        <h2 class="huge">A NEW<br>PERSPECTIVE<br>ON LIFE</h2>
+      </div>
     </div>
-    <p class="hero__scroll mono"><span class="hero__dot"></span>SCROLL TO CONTINUE</p>
-  </section>
-
-  <!-- 02 "ISN'T JUST A LEAF." — pinned text while the leaf lifts off the mat and turns (scroll-scrubbed keyframes) -->
-  <div class="s2" id="s2">
-    <div class="s2__pin">
-      <h2 class="big s2__big"><span class="ln">ISN'T JUST</span><span class="ln">A LEAF.</span></h2>
-      <p class="side s2__side">COSMOS isn't just cannabis. It's the result of looking up: an invitation to an out-of-this-world experience, and to the life that exists beyond this current one.</p>
-    </div>
-    <section class="scene s2__k" data-hold="0" data-pose="0,0,1,0.25,-0.18,1.7" data-look="base"></section>
-    <section class="scene s2__k" data-hold="0" data-pose="0,0.02,1,0.75,0.95,2.3" data-look="base"></section>
-    <section class="scene s2__k" data-hold="0" data-pose="0.06,-0.03,1,0.2,1.47,5.3" data-look="base"></section>
-    <section class="scene s2__k" data-hold="0" data-pose="0,0,1,3.35,0.3,2.4" data-look="base"></section>
+    <section class="scene hk" data-hold=".35" data-pose="0,-0.42,1.45,0.15,-0.05,0" data-look="base"></section>
+    <section class="scene hk" data-hold="0" data-pose="0,-0.18,1.25,0.8,0.95,0" data-look="base"></section>
+    <section class="scene hk" data-hold="0" data-pose="-0.32,-0.08,1.35,2.1,1.45,0.4" data-look="base"></section>
+    <section class="scene hk" data-hold="0" data-pose="0.5,-0.02,1.4,3.6,0.35,0" data-look="base"></section>
   </div>
 
-  <!-- 03 DEEP ZOOM -->
-  <section class="scene deep" data-pose="0.4,0.05,3.2,0.7,0.75" data-look="base">
-    <div class="deep__txt fade">
-      <p class="mono kicker">THE IDEA</p>
-      <h2 class="big">CARVE OUT<br>THE JUNK.</h2>
-      <p class="side">Focus on yourself. Clear the clutter from your mind and body, and there's room for something vast. That's where we come in.</p>
+  <!-- ============ 02 WHAT'S INSIDE — split: night panel + nebula panel with the leaf ============ -->
+  <section class="split scene" id="inside" data-hold=".2" data-pose="0.5,0,1.25,6.283,0.12,0" data-look="elevator">
+    <div class="split__left">
+      <h2 class="title">WHAT'S<br>INSIDE</h2>
+      <div class="dots"></div>
+      <p class="lead">Every COSMOS product starts with one thing: the leaf. Nothing that doesn't belong, nothing in a hurry.</p>
+      <ul class="icons">
+        <li><span class="ico"><svg><use href="#i-leaf"/></svg></span><p><b>The leaf, and only the leaf</b>The same seven-fingered fan leaf in our logo.</p></li>
+        <li><span class="ico"><svg><use href="#i-flask"/></svg></span><p><b>Tested, batch by batch</b>Each batch is checked before it leaves us.</p></li>
+        <li><span class="ico"><svg><use href="#i-moon"/></svg></span><p><b>Made to be taken slowly</b>Measured, considered, never rushed.</p></li>
+      </ul>
+      <div class="dots"></div>
+      <p class="title title--sm">NO NOISE.<br>NO SHORTCUTS.</p>
+      <p class="small">Just a calmer orbit, every time.</p>
+    </div>
+    <div class="split__right nebula" aria-hidden="true">
+      <span class="split__tag">COSMOS-01 · THE LEAF</span>
     </div>
   </section>
 
-  <!-- 04 FEATURES with callouts -->
-  <section class="scene features" id="features" data-pose="0,0.04,1.6,6.283,0" data-look="base">
-    <p class="mono kicker features__k fade">THREE PHASES OF ORBIT</p>
-    <div class="callouts" id="callouts">
-      <svg class="callouts__lines" id="calloutLines" aria-hidden="true"></svg>
-      <div class="co" data-tip="1" data-ax="-1" data-ay="-0.55" data-px="-0.73" data-py="-0.30">
-        <p class="mono">PHASE 01 · FOUNDATION</p><h3>Build</h3><p>Strip away what no longer serves you and lay a steadier base.</p>
-      </div>
-      <div class="co" data-tip="2" data-ax="1" data-ay="-0.35" data-px="0.73" data-py="-0.30">
-        <p class="mono">PHASE 02 · CLARITY</p><h3>Enlighten</h3><p>Look up and look in. Attention returns home when the static fades.</p>
-      </div>
-      <div class="co" data-tip="3" data-ax="-1" data-ay="0.65" data-px="-0.78" data-py="0.52">
-        <p class="mono">PHASE 03 · EXPANSION</p><h3>Grow</h3><p>Expand outward, steadily, like everything in the universe.</p>
-      </div>
+  <!-- ============ 03 ORIGIN & ORBIT — lime block, tilted numbered cards (Devanagari numerals) ============ -->
+  <section class="origin scene" id="origin" data-hold=".88" data-pose="0.1,2.4,1,6.9,0.3,0" data-look="base">
+    <div class="origin__head">
+      <h2 class="title title--dark">ORIGIN<br>&amp; ORBIT</h2>
+      <p class="small small--dark">From one simple idea to a whole universe: when you carve out the junk in your mind and body, something vast has room to grow.</p>
+    </div>
+    <div class="cards">
+      <figure class="card card--1" data-speed=".12">
+        <div class="art art--planet"><i></i><b></b></div>
+        <figcaption><span class="num">१</span> Rooted in the belief that there is life beyond this orbit</figcaption>
+      </figure>
+      <figure class="card card--2" data-speed="-.08">
+        <div class="art art--phases"><i></i><i></i><i></i><i></i><i></i></div>
+        <figcaption><span class="num">२</span> Built slowly, enlightened carefully, in small batches</figcaption>
+      </figure>
+      <figure class="card card--3" data-speed=".18">
+        <div class="art art--const"><svg viewBox="0 0 200 140"><path d="M20 110 L60 70 L95 85 L130 40 L175 55" /><circle cx="20" cy="110" r="3"/><circle cx="60" cy="70" r="4"/><circle cx="95" cy="85" r="3"/><circle cx="130" cy="40" r="5"/><circle cx="175" cy="55" r="3"/></svg></div>
+        <figcaption><span class="num">३</span> Bringing a calmer, wider orbit home to you</figcaption>
+      </figure>
     </div>
   </section>
 
-  <!-- 05–09 COLLECTION (filled by main.js) -->
-  <div id="collection"></div>
+  <!-- ============ 04 WHY THE LEAF MATTERS — centred title, leaf big, three icon columns ============ -->
+  <section class="why galaxy scene" id="why" data-hold=".62" data-pose="0,-0.08,1.35,12.566,0.1,0" data-look="base">
+    <h2 class="title why__title">WHY THE LEAF<br>MATTERS</h2>
+    <p class="small why__sub">Seven fingers, one point. Our mark is the plant itself, drawn as a star.</p>
+    <div class="why__cols">
+      <div><span class="ico"><svg><use href="#i-leaf"/></svg></span><h3>Only the leaf</h3><p>Made from the cannabis leaf, the part of the plant our whole story grows from.</p></div>
+      <div><span class="ico"><svg><use href="#i-flask"/></svg></span><h3>Tested every batch</h3><p>Every batch is lab tested, so what's on the label is what's inside.</p></div>
+      <div><span class="ico"><svg><use href="#i-planet"/></svg></span><h3>Out of this world</h3><p>Designed to help you step outside the noise and come back clearer.</p></div>
+    </div>
+  </section>
 
-  <!-- 10 CONTACT -->
-  <section class="scene contact" id="contact" data-pose="0,0.6,0.6,6.6,0.1" data-look="base">
-    <p class="mono kicker fade">MAKE CONTACT</p>
-    <h2 class="contact__title fade">READY FOR<br>LIFT-OFF?</h2>
-    <a class="contact__mail roll fade" href="mailto:info@cosmoscannabis.in">info@cosmoscannabis.in</a>
-    <p class="mono contact__note fade">TRADE, STOCKIST AND PRACTITIONER ENQUIRIES WELCOME</p>
+  <!-- ============ 05 PICK YOUR DESTINATION — product cards ============ -->
+  <section class="range scene" id="collection" data-hold="0" data-pose="0,2.4,1,12.9,0.2,0" data-look="base">
+    <div class="range__head">
+      <h2 class="title">PICK YOUR<br>DESTINATION</h2>
+      <a class="pill" href="mailto:info@cosmoscannabis.in?subject=Product%20list">Ask for the full range</a>
+    </div>
+    <div class="range__grid" id="rangeGrid"><!-- cards from main.js --></div>
+  </section>
+
+  <!-- ============ 06 JOIN THE MISSION — newsletter band ============ -->
+  <section class="join nebula" id="contact">
+    <h2 class="title title--dark">LAUNCH UPDATES STRAIGHT TO YOUR INBOX<br>+ EARLY ACCESS TO THE FIRST DROP.</h2>
+    <form class="join__form" id="joinForm">
+      <input type="email" id="joinEmail" placeholder="Your email" required aria-label="Your email">
+      <button class="pill pill--dark pill--big" type="submit">Join the mission</button>
+    </form>
+    <p class="small small--dark">By signing up you agree to hear from COSMOS. Adults 21+ only.</p>
   </section>
 </main>
 
-<footer class="ftr mono">
-  <p>FOR ADULTS 21+ ONLY. PRODUCTS SUPPLIED ONLY WHERE PERMITTED BY APPLICABLE LAW. KEEP OUT OF REACH OF CHILDREN.</p>
-  <p><a class="roll" href="mailto:info@cosmoscannabis.in">Email</a></p>
-  <p>© <span id="yr">2026</span> COSMOS</p>
+<footer class="ftr">
+  <div class="wordmark ftr__mark" aria-hidden="true">
+    <span class="wm-l">C</span><svg class="wm-o" viewBox="-85 -100 170 135"></svg><span class="wm-l">S</span><span class="wm-l">M</span><span class="wm-l">O</span><span class="wm-l">S</span>
+  </div>
+  <div class="dots"></div>
+  <div class="ftr__cols">
+    <div><p class="ftr__h">Explore</p><a href="#collection">Collection</a><a href="#inside">What's inside</a><a href="#origin">Origin</a><a href="#why">The leaf</a></div>
+    <div><p class="ftr__h">Contact</p><a href="mailto:info@cosmoscannabis.in">info@cosmoscannabis.in</a><a href="logo-concepts.html">Logo concepts</a></div>
+    <div><p class="ftr__h">Legal</p><p>For adults 21+ only. Products are supplied only where permitted by applicable law. Keep out of reach of children.</p></div>
+  </div>
+  <p class="ftr__copy">© <span id="yr">2026</span> COSMOS · All rights reserved</p>
 </footer>
 
 <script type="module" src="main.js"></script>

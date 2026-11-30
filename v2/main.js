@@ -1,0 +1,345 @@
+/* =========================================================
+   COSMOS v2 — age gate → warp → eclipse reveal → one orb, many poses
+   ========================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 150) : ms));
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+const isMobile = () => innerWidth < 860;
+
+/* ---------------------------------------------------------
+   PRODUCTS
+   --------------------------------------------------------- */
+const PRODUCTS = [
+  { key: 'elevator', name: 'Space Elevator', sub: 'Nirvana', pose: '-0.3,0,1.4,6.75,0.12',
+    tag: 'Ascend, slowly.',
+    copy: 'A gentle, steady rise above the noise. For the moments you want to leave the ground floor of your day behind and take the long way up.',
+    specs: [['Feel', 'Ascent'], ['Pace', 'Unhurried'], ['Moment', 'Evening']] },
+  { key: 'moon', name: "Goldilocks'", sub: 'Moonwalk Bytes', pose: '-0.3,0,1.45,5.85,-0.08',
+    tag: 'Not too much. Not too little. Just right.',
+    copy: 'Small, measured bites for an easy walk across the lunar surface. Light steps, soft gravity, nothing to rush.',
+    specs: [['Feel', 'Light'], ['Format', 'Bites'], ['Moment', 'Anytime']] },
+  { key: 'belt', name: 'Asteroid Belt', sub: '', pose: '-0.3,0,1.15,6.55,0.35',
+    tag: 'A thousand small worlds, held in one ring.',
+    copy: 'For gathering scattered thoughts back into a steady orbit. Everything keeps moving, just in the same direction again.',
+    specs: [['Feel', 'Grounded'], ['Pace', 'Steady'], ['Moment', 'Daytime']] },
+  { key: 'hole', name: 'Event Horizon', sub: '', pose: '-0.3,0,1.2,6.283,0.18',
+    tag: 'Where the outside world stops pulling.',
+    copy: 'Deep, enveloping and still. Cross the line where the old noise can no longer follow you in.',
+    specs: [['Feel', 'Deep'], ['Pace', 'Still'], ['Moment', 'Night']] },
+  { key: 'sing', name: 'Singularity', sub: '', pose: '-0.3,0,1.3,6.283,0',
+    tag: 'Everything, in a single point.',
+    copy: 'Our most concentrated expression. One point of focus, infinite depth.',
+    specs: [['Feel', 'Focused'], ['Strength', 'Concentrated'], ['For', 'Experienced']] },
+];
+
+$('#collection').innerHTML = PRODUCTS.map((p, i) => `
+  <section class="scene product" id="p${i + 1}" data-pose="${p.pose}" data-look="${p.key}" data-name="${(p.name + (p.sub ? ' ' + p.sub : '')).toUpperCase()}">
+    <div class="product__inner">
+      <div class="product__txt">
+        <p class="mono product__idx fade"><span>THE COLLECTION</span><span><b>0${i + 1}</b> / 05</span></p>
+        <h2 class="product__name fade">${p.name}${p.sub ? `<small>${p.sub}</small>` : ''}</h2>
+        <p class="product__tag fade">${p.tag}</p>
+        <p class="product__copy fade">${p.copy}</p>
+        <ul class="specs mono fade">${p.specs.map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`).join('')}</ul>
+        <a class="btn fade" href="mailto:info@cosmoscannabis.in?subject=${encodeURIComponent('Enquiry: ' + p.name + (p.sub ? ' – ' + p.sub : ''))}"><span class="roll">Enquire now</span> <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>`).join('');
+
+/* ---------------------------------------------------------
+   SMALL DOM SETUP: eclipse marks, letter-roll links, chart ticks
+   --------------------------------------------------------- */
+const sym = $('#leaf-o');
+$$('svg.wm-o').forEach(s => { s.innerHTML = sym.innerHTML; });
+
+$$('.roll').forEach(el => {
+  const t = el.textContent;
+  el.setAttribute('aria-label', t);
+  el.innerHTML = [...t].map((c, i) => `<span class="ch" style="--i:${i}" aria-hidden="true"><span>${c}</span><span>${c}</span></span>`).join('');
+});
+
+
+$('#yr').textContent = new Date().getFullYear();
+
+/* ---------------------------------------------------------
+   STARFIELD (2D canvas) — doubles as the warp drive
+   --------------------------------------------------------- */
+const Space = (() => {
+  const cv = $('#space'), ctx = cv.getContext('2d');
+  const BASE = 0.00035;
+  let W, H, F, stars = [], speed = BASE, target = BASE, mx = 0, my = 0, tmx = 0, tmy = 0;
+  const tints = ['255,248,236', '255,248,236', '255,248,236', '214,236,160', '255,226,190'];
+  const N = innerWidth < 700 ? 380 : 800;
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight; F = Math.max(W, H) * .55;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function spawn(s, far) {
+    s.x = (Math.random() - .5) * 2.2; s.y = (Math.random() - .5) * 2.2;
+    s.z = far ? 1 : Math.random() * .98 + .02; s.pz = s.z;
+    s.t = tints[(Math.random() * tints.length) | 0]; s.tw = Math.random() * 6.28;
+    return s;
+  }
+  for (let i = 0; i < N; i++) stars.push(spawn({}));
+  let last = performance.now(), lastY = scrollY, sv = 0;
+  function frame(now) {
+    const dt = Math.min(48, now - last) / 16.67; last = now;
+    speed += (target - speed) * .06 * dt;
+    mx += (tmx - mx) * .05; my += (tmy - my) * .05;
+    sv += (Math.abs(scrollY - lastY) * .000025 - sv) * .15; lastY = scrollY;
+    const v = (speed + sv) * dt;
+    ctx.clearRect(0, 0, W, H);
+    const cx = W / 2 + mx * 30, cy = H / 2 + my * 30, streak = speed > .003;
+    for (const s of stars) {
+      s.pz = s.z; s.z -= v;
+      if (s.z <= .01) { spawn(s, true); continue; }
+      const sx = cx + (s.x / s.z) * F, sy = cy + (s.y / s.z) * F;
+      if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) { spawn(s, true); continue; }
+      const depth = 1 - s.z;
+      const a = Math.min(1, depth * 1.3) * (streak ? 1 : (.6 + .4 * Math.sin(now * .002 + s.tw)));
+      if (streak) {
+        const px = cx + (s.x / (s.pz + v * 6)) * F, py = cy + (s.y / (s.pz + v * 6)) * F;
+        ctx.strokeStyle = `rgba(${s.t},${a})`; ctx.lineWidth = Math.max(.6, depth * 2.2);
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(sx, sy); ctx.stroke();
+      } else {
+        ctx.fillStyle = `rgba(${s.t},${a})`;
+        ctx.beginPath(); ctx.arc(sx, sy, Math.max(.35, depth * 1.5), 0, 6.283); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  addEventListener('resize', resize);
+  addEventListener('pointermove', e => { tmx = e.clientX / W - .5; tmy = e.clientY / H - .5; });
+  resize(); requestAnimationFrame(frame);
+  return { warp(l) { target = BASE + l * (reduce ? 0 : .055); }, calm() { target = BASE; } };
+})();
+
+/* ---------------------------------------------------------
+   CURSOR
+   --------------------------------------------------------- */
+{
+  const cur = $('.cursor'), dot = $('.cursor__dot'), ring = $('.cursor__ring');
+  let cx = -100, cy = -100, rx = -100, ry = -100;
+  addEventListener('pointermove', e => { cx = e.clientX; cy = e.clientY; });
+  (function loop() {
+    rx += (cx - rx) * .18; ry += (cy - ry) * .18;
+    dot.style.transform = `translate(${cx}px,${cy}px)`; ring.style.transform = `translate(${rx}px,${ry}px)`;
+    requestAnimationFrame(loop);
+  })();
+  document.addEventListener('pointerover', e => cur.classList.toggle('is-hover', !!e.target.closest('a,button')));
+}
+
+/* ---------------------------------------------------------
+   THREE.JS ORB — loaded lazily; site still works without WebGL
+   --------------------------------------------------------- */
+let Orb = null;
+import('./orb.js').then(m => { Orb = window.__cosmosOrb = m.createOrb($('#orb')); }).catch(err => console.warn('Orb unavailable:', err));
+
+/* ---------------------------------------------------------
+   1. AGE GATE — shown on every visit: date of birth → must be 21+ → site opens
+   --------------------------------------------------------- */
+const MIN_AGE = 21;
+const gate = $('#gate'), form = $('#ageForm'), err = $('#ageErr');
+const dD = $('#dobD'), dM = $('#dobM'), dY = $('#dobY');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+for (let d = 1; d <= 31; d++) dD.add(new Option(String(d).padStart(2, '0'), d));
+MONTHS.forEach((m, i) => dM.add(new Option(m, i + 1)));
+const thisYear = new Date().getFullYear();
+for (let y = thisYear; y >= thisYear - 100; y--) dY.add(new Option(y, y));
+let done = false;
+
+[dD, dM, dY].forEach(s => s.addEventListener('change', () => {
+  err.textContent = '';
+  const filled = [dD, dM, dY].filter(x => x.value).length;
+  Space.warp(filled * .06);                 // stars pick up speed as each field is chosen
+}));
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  if (done) return;
+  if (!dD.value || !dM.value || !dY.value) { err.textContent = 'Please select your full date of birth.'; return; }
+  const y = +dY.value, m = +dM.value, d = +dD.value;
+  const dob = new Date(y, m - 1, d);
+  if (dob.getMonth() !== m - 1) { err.textContent = 'That date does not exist. Please check the day.'; return; }
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() < m - 1 || (now.getMonth() === m - 1 && now.getDate() < d)) age--;
+  if (age < MIN_AGE) {
+    Space.calm();
+    form.hidden = true; err.textContent = ''; $('.gate__sub').hidden = true;
+    $('#denied').hidden = false;
+    return;
+  }
+  done = true;
+  enter();
+});
+
+async function enter() {
+  Space.warp(1);
+  gate.classList.add('is-gone');
+  await wait(1100);
+  Space.calm();
+  await wait(450);
+  revealLogo();
+}
+
+/* ---------------------------------------------------------
+   2. LEAF LOGO REVEAL → lands as the giant brand mark
+   --------------------------------------------------------- */
+const rv = $('#reveal'), mark = $('#revealMark'), brand = $('#brand');
+$$('.wm-l', mark).forEach((l, i) => { l.style.setProperty('--from', i ? '.7em' : '-.7em'); l.style.setProperty('--d', i); });
+
+async function revealLogo() {
+  await document.fonts.ready;
+  scrollTo(0, 0);
+  const o = $('.wm-o', mark);
+  mark.style.transition = 'none'; mark.style.transform = 'none';
+  const mr = mark.getBoundingClientRect(), or = o.getBoundingClientRect();
+  const ox = or.left + or.width / 2 - mr.left, oy = or.top + or.height * (100 / 135) - mr.top;   // leaf's centre point
+  const S = Math.min(2.6, (Math.min(innerWidth, innerHeight) * .5) / or.height);
+  mark.style.transformOrigin = `${ox}px ${oy}px`;
+  mark.style.transform = `translate(${innerWidth / 2 - (mr.left + ox)}px, ${innerHeight / 2 - (mr.top + oy)}px) scale(${S})`;
+  rv.classList.add('is-on');
+  void mark.offsetWidth; mark.style.transition = '';
+
+  await wait(120);  rv.classList.add('s1');   // a star ignites
+  await wait(700);  rv.classList.add('s2');   // the seven leaf blades grow out of it
+  await wait(2000); rv.classList.add('s3');   // leaf complete → wordmark assembles
+  mark.style.transform = 'none';
+  await wait(2000);
+
+  // fly into the giant top-left brand mark (Oryzo-style hero logo)
+  const tag = $('.reveal__tag'); tag.style.transition = 'opacity .4s'; tag.style.opacity = 0;
+  const a = mark.getBoundingClientRect(), b = brand.getBoundingClientRect();
+  mark.style.transformOrigin = '0 0';
+  mark.style.transition = 'transform 1.2s cubic-bezier(.76,0,.24,1)';
+  mark.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width})`;
+  await wait(1150);
+  document.body.classList.add('is-in');
+  document.body.classList.remove('is-locked');
+  rv.classList.add('is-out');
+  Orb && Orb.intro();
+  await wait(700);
+  rv.remove();
+}
+
+if (location.search.includes('skip')) {      // dev shortcut only: ?skip jumps straight into the site
+  gate.remove(); rv.remove();
+  document.body.classList.add('is-in'); document.body.classList.remove('is-locked');
+  const t = setInterval(() => { if (Orb) { Orb.intro(); clearInterval(t); } }, 50);
+}
+
+/* ---------------------------------------------------------
+   3. SCROLL ENGINE — scene poses, brand shrink, nav state
+   --------------------------------------------------------- */
+const scenes = $$('.scene').map(el => {
+  const [x, y, s, ry, rx, z = 0] = el.dataset.pose.split(',').map(Number);
+  const hold = el.dataset.hold !== undefined ? +el.dataset.hold : .55;   // 0 = fully scroll-scrubbed keyframe
+  return { el, pose: { x, y, s, ry, rx, z }, hold, look: el.dataset.look, name: el.dataset.name };
+});
+const sideName = $('#sideName'), sideBar = $('#sideBar'), navLinks = $$('.nav a');
+let brandBase = 0;
+const s2 = $('#s2'), s2lines = $$('.s2__big .ln');
+
+function poseFor(p) {
+  if (!isMobile()) return p;
+  // phones: once the leaf has lifted off the desk, move it into the upper half so text fits below
+  const lift = smooth(clamp(scrollY / (innerHeight * .95)));
+  return { ...p, x: p.x * .12, y: p.y * .4 + .3 * lift, s: p.s * lerp(1, .78, lift) };
+}
+
+function onScroll() {
+  const vh = innerHeight, y = scrollY;
+  // brand: giant → header size
+  if (!brandBase) brandBase = parseFloat(getComputedStyle(brand).fontSize);
+  const k = smooth(clamp(y / (vh * .55)));
+  const sc = lerp(1, (isMobile() ? 24 : 30) / brandBase, k);
+  brand.style.transform = `translateY(${lerp(0, -10, k)}px) scale(${sc})`;
+  document.body.classList.toggle('is-scrolled', y > 30);
+
+  // which scene is under the viewport centre
+  const c = y + vh / 2;
+  let i = scenes.findIndex(s => { const t = s.el.offsetTop; return c >= t && c < t + s.el.offsetHeight; });
+  if (i < 0) i = c < scenes[0].el.offsetTop ? 0 : scenes.length - 1;
+  const cur = scenes[i], next = scenes[Math.min(i + 1, scenes.length - 1)];
+  const t = clamp((c - cur.el.offsetTop) / cur.el.offsetHeight);
+  const m = cur.hold ? smooth(clamp((t - cur.hold) / (1 - cur.hold))) : smooth(t);   // hold, then travel to the next pose
+  const A = poseFor(cur.pose), B = poseFor(next.pose);
+  const pose = { x: lerp(A.x, B.x, m), y: lerp(A.y, B.y, m), s: lerp(A.s, B.s, m), ry: lerp(A.ry, B.ry, m), rx: lerp(A.rx, B.rx, m), z: lerp(A.z, B.z, m) };
+  Orb && Orb.setTarget(pose, cur.look, next.look, m);
+
+  // hero desk fades away as the leaf lifts off the mat
+  Orb && Orb.setDesk && Orb.setDesk(1 - smooth(clamp(y / (vh * .95))));
+
+  // section 2 text: lines light up as the leaf rises, then everything fades before the next chapter
+  const s2r = s2.getBoundingClientRect(), s2p = clamp(-s2r.top / (s2r.height - vh));
+  const inK = clamp((vh - s2r.top) / (vh * .9)), outK = clamp((s2r.bottom - vh) / (vh * .5));
+  s2.style.setProperty('--s2o', Math.min(inK, outK).toFixed(3));
+  s2lines.forEach((ln, i) => ln.style.setProperty('--o', (.15 + .85 * clamp(s2p * 5 - i * .9)).toFixed(3)));
+  s2.style.setProperty('--so', clamp(s2p * 5 - 1.6).toFixed(3));
+
+  // side tab + nav
+  sideName.textContent = cur.name || (cur.look === 'base' ? 'THE LEAF' : '');
+  sideBar.style.height = (clamp(y / (document.documentElement.scrollHeight - vh)) * 100) + '%';
+  const id = cur.el.id || '';
+  navLinks.forEach(a => {
+    const h = a.getAttribute('href').slice(1);
+    a.classList.toggle('is-active',
+      (h === 'top' && i === 0) || (h === 'features' && id === 'features') || (h === 'p1' && /^p\d/.test(id)) || (h === 'contact' && id === 'contact'));
+  });
+}
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', () => { brandBase = 0; onScroll(); drawCallouts(); });
+(function tick() { if (Orb && !Orb.hasTarget) onScroll(); else if (!Orb) requestAnimationFrame(tick); })();
+onScroll();
+
+/* ---------------------------------------------------------
+   4. FEATURE CALLOUTS — lines that track the real 3D blade tips
+   --------------------------------------------------------- */
+const callouts = $('#callouts'), svgLines = $('#calloutLines');
+const cos = $$('.co', callouts);
+svgLines.innerHTML = cos.map(() => '<line/><line/><circle r="3.5"/><circle class="ring" r="9"/>').join('');
+const parts = cos.map((_, i) => [...svgLines.children].slice(i * 4, i * 4 + 4));
+const set = (el, o) => { for (const k in o) el.setAttribute(k, o[k].toFixed ? o[k].toFixed(1) : o[k]); };
+let boxes = [];
+
+function drawCallouts() {                                   // lay out the text boxes (on load / resize)
+  if (isMobile()) return;                                   // mobile: callouts stack under the leaf (CSS)
+  const p = poseFor(scenes.find(s => s.el.id === 'features').pose);
+  const halfH = Math.tan(15 * Math.PI / 180) * 10;         // must match orb.js camera
+  const r = p.s * (innerHeight / 2 / halfH);
+  const cx = innerWidth / 2 + p.x * innerWidth / 2, cy = innerHeight / 2 - p.y * innerHeight / 2;
+  const boxW = 230;
+  boxes = cos.map(co => {
+    const ax = +co.dataset.ax, ay = +co.dataset.ay;
+    const bx = ax < 0 ? Math.max(16, cx - r * 1.25 - boxW) : Math.min(innerWidth - boxW - 46, cx + r * 1.25);
+    const by = clamp(cy + ay * r - 40, 80, innerHeight - 170);
+    co.style.left = bx + 'px'; co.style.top = by + 'px'; co.style.width = boxW + 'px';
+    const lx = ax < 0 ? bx + boxW + 10 : bx - 10, ly = by + 8;
+    return { lx, ly, elbow: ax < 0 ? lx + 26 : lx - 26, tip: +co.dataset.tip };
+  });
+}
+function trackCallouts() {                                  // every frame while visible: aim lines at the blade tips
+  if (!isMobile() && Orb && Orb.tips && callouts.classList.contains('is-visible') && boxes.length) {
+    const tips = Orb.tips(), cr = callouts.getBoundingClientRect();
+    boxes.forEach((b, i) => {
+      const [h, d, dot, ring] = parts[i], tx = tips[b.tip][0] - cr.left, ty = tips[b.tip][1] - cr.top;
+      set(h, { x1: b.lx, y1: b.ly, x2: b.elbow, y2: b.ly });
+      set(d, { x1: b.elbow, y1: b.ly, x2: tx, y2: ty });
+      set(dot, { cx: tx, cy: ty }); set(ring, { cx: tx, cy: ty });
+    });
+  }
+  requestAnimationFrame(trackCallouts);
+}
+drawCallouts(); trackCallouts();
+
+/* ---------------------------------------------------------
+   5. IN-VIEW FADES
+   --------------------------------------------------------- */
+const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('is-visible', e.isIntersecting)), { threshold: .3 });
+$$('.statement, .deep, .product__txt, .contact, .features__k, .callouts').forEach(el => io.observe(el));
