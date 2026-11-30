@@ -7,12 +7,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Looks: every field is blended between scenes.
 const LOOKS = {
-  base:     { col: [.20, .52, .035], em: [.012, .04, 0], metal: .25, rough: .26, glow: .35, glowC: [.5, .75, .2],  rimC: [.65, 1, .3],   size: 1,   beam: 0, belt: 0, disk: 0, core: 1 },
-  elevator: { col: [.26, .66, .06], em: [.03, .09, .005], metal: .3,  rough: .2,  glow: .55, glowC: [.6, .95, .4],  rimC: [.8, 1, .55],   size: 1,   beam: 1, belt: 0, disk: 0, core: 1.4 },
-  moon:     { col: [1.0, .50, .09], em: [.02, .01, 0],   metal: 1,   rough: .2,  glow: .35, glowC: [1, .75, .35],  rimC: [1, .85, .5],   size: 1,   beam: 0, belt: 0, disk: 0, core: .8 },
-  belt:     { col: [.22, .17, 1.0], em: [.01, .01, .05], metal: .65, rough: .24, glow: .45, glowC: [.5, .45, 1],   rimC: [.75, .7, 1],   size: .85, beam: 0, belt: 1, disk: 0, core: 1 },
-  hole:     { col: [.02, .02, .02], em: [0, 0, 0],       metal: .95, rough: .1,  glow: .85, glowC: [1, .5, .18],   rimC: [1, .55, .2],   size: .8,  beam: 0, belt: 0, disk: 1, core: .6 },
-  sing:     { col: [1, 1, .95],     em: [.85, 1, .65],   metal: 0,   rough: .4,  glow: 1.7, glowC: [.75, 1, .5],   rimC: [.9, 1, .7],    size: .22, beam: 0, belt: 0, disk: 0, core: 3 },
+  base:     { col: [.20, .52, .035], em: [.012, .04, 0], metal: .25, rough: .26, glow: .35, glowC: [.5, .75, .2],  rimC: [.65, 1, .3],   size: 1,   beam: 0, belt: 0, disk: 0, core: 1, scan: 1 },
+  elevator: { col: [.26, .66, .06], em: [.03, .09, .005], metal: .3,  rough: .2,  glow: .55, glowC: [.6, .95, .4],  rimC: [.8, 1, .55],   size: 1,   beam: 1, belt: 0, disk: 0, core: 1.4, scan: 0 },
+  moon:     { col: [1.0, .50, .09], em: [.02, .01, 0],   metal: 1,   rough: .2,  glow: .35, glowC: [1, .75, .35],  rimC: [1, .85, .5],   size: 1,   beam: 0, belt: 0, disk: 0, core: .8, scan: 0 },
+  belt:     { col: [.22, .17, 1.0], em: [.01, .01, .05], metal: .65, rough: .24, glow: .45, glowC: [.5, .45, 1],   rimC: [.75, .7, 1],   size: .85, beam: 0, belt: 1, disk: 0, core: 1, scan: 0 },
+  hole:     { col: [.02, .02, .02], em: [0, 0, 0],       metal: .95, rough: .1,  glow: .85, glowC: [1, .5, .18],   rimC: [1, .55, .2],   size: .8,  beam: 0, belt: 0, disk: 1, core: .6, scan: 0 },
+  sing:     { col: [1, 1, .95],     em: [.85, 1, .65],   metal: 0,   rough: .4,  glow: 1.7, glowC: [.75, 1, .5],   rimC: [.9, 1, .7],    size: .22, beam: 0, belt: 0, disk: 0, core: 3, scan: 0 },
 };
 const mixLook = (A, B, t) => {
   const o = {};
@@ -28,31 +28,102 @@ float noise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.-2.*f);
 float fbm(vec3 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=.5; } return v; }
 `;
 
-/* ---- the leaf: same proportions as the logo (angle from vertical, length ratio) ---- */
-const L0 = 1.18;                                    // top blade length in world units
-const BLADES = [[0, 1], [47, .87], [-47, .87], [100, .69], [-100, .69], [135, .47], [-135, .47]];
-const LEAF_CY = .335 * L0;                          // vertical centre of the leaf's bounding box
-
-function bladeGeometry(len) {
-  const w = len * .062;                             // control-point offset → slim, pointed blade
-  const s = new THREE.Shape();
-  s.moveTo(0, 0);
-  s.quadraticCurveTo(w, len * .5, 0, len);
-  s.quadraticCurveTo(-w, len * .5, 0, 0);
-  const g = new THREE.ExtrudeGeometry(s, {
-    depth: .035, curveSegments: 48, steps: 1,
-    bevelEnabled: true, bevelThickness: .022, bevelSize: .012, bevelSegments: 5,
-  });
-  g.translate(0, 0, -.0175);
-  // sculpt: blades arc gently backwards toward the tips and get a subtle centre crease
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), k = Math.max(0, y / len);
-    p.setZ(i, p.getZ(i) - k * k * len * .16 + Math.abs(x) * -.35);
+/* ---- the leaf: a real Cannabis sativa fan leaf, ported from the cosmos repo
+   (github.com/Anishbalkhi/cosmos, src/components/gl/objectShaders.ts "leafChunk").
+   Same seven leaflets as the logo: [angle from straight up (rad), length]. Each leaflet
+   cups forward, bends back toward its tip, folds along the midrib and has forward-pointing
+   teeth. The original is ray-traced; here it is real geometry so it casts shadows on the desk. */
+const L0 = 1.18;                                    // top leaflet length in world units
+const LEAFLETS = [[0, 1], [-.8203, .889], [.8203, .889], [-1.7104, .711], [1.7104, .711], [-2.4784, .444], [2.4784, .444]];
+const LEAF_CY = .3 * L0;                            // vertical centre of the leaf's bounding box
+const BEND = .22, FOLD = .17;
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const bladeWidth = (s, L) => {
+  const w = L * .24 * Math.pow(s, .55) * Math.pow(1 - s, .9);
+  const f = s * L * 24;
+  return w * (1 - .2 * (f - Math.floor(f)) * sstep(.04, .2, s));     // forward-pointing teeth
+};
+function leafletFrame(th) {
+  const phi = .2 + .07 * Math.abs(th);                                 // outer leaflets cup forward more
+  const a = new THREE.Vector3(Math.sin(th) * Math.cos(phi), Math.cos(th) * Math.cos(phi), Math.sin(phi)).normalize();
+  const s = new THREE.Vector3(Math.cos(th), -Math.sin(th), 0).normalize();
+  const n = new THREE.Vector3().crossVectors(s, a);
+  return { a, s, n };
+}
+// point on a leaflet: u along the midrib, v across it (leaf units, top leaflet = 1)
+function leafletPoint(f, u, v, out = new THREE.Vector3()) {
+  const h = -BEND * u * u + FOLD * Math.sqrt(v * v + 1e-5);
+  return out.set(0, 0, 0).addScaledVector(f.a, .03 + u).addScaledVector(f.s, v).addScaledVector(f.n, h);
+}
+function leafletGeometry(th, L) {
+  const f = leafletFrame(th), NU = 280, NV = 12;
+  const pos = new Float32Array((NU + 1) * (NV + 1) * 3), lf = new Float32Array((NU + 1) * (NV + 1) * 3), idx = [];
+  const p = new THREE.Vector3();
+  for (let i = 0; i <= NU; i++) {
+    const sN = i / NU, u = sN * L, w = Math.max(0, bladeWidth(sN, L));
+    for (let j = 0; j <= NV; j++) {
+      const v = (j / NV * 2 - 1) * w, k = i * (NV + 1) + j;
+      leafletPoint(f, u, v, p);
+      pos.set([p.x, p.y, p.z], k * 3);
+      lf.set([sN, v, L], k * 3);
+      if (i < NU && j < NV) { const r = NV + 1; idx.push(k, k + r, k + 1, k + 1, k + r, k + r + 1); }
+    }
   }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aLeaf', new THREE.BufferAttribute(lf, 3));
+  g.setIndex(idx);
   g.computeVertexNormals();
   return g;
 }
+const LEAF_TIPS = LEAFLETS.map(([th, L]) => leafletPoint(leafletFrame(th), L, 0));
+
+const LEAF_VERT = /* glsl */`
+attribute vec3 aLeaf;
+varying vec3 vLeaf; varying vec3 vNw; varying vec3 vPw; varying float vLy;
+void main(){
+  vLeaf = aLeaf; vLy = position.y;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vPw = w.xyz; vNw = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+// shading after the original shadeBlade(): veins, light through the blade, serrated rim, lab scan line
+const LEAF_FRAG = /* glsl */`
+uniform vec3 uKey, uBack, uBase0, uBase1, uTrans, uEdge, uEm;
+uniform float uSpec, uLit, uScanY, uScanA, uAir;
+varying vec3 vLeaf; varying vec3 vNw; varying vec3 vPw; varying float vLy;
+float sq(float x){ return x * x; }
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float bladeW(float s, float L){
+  float w = L * 0.24 * pow(max(s, 0.0), 0.55) * pow(max(1.0 - s, 0.0), 0.9);
+  return w * (1.0 - 0.2 * fract(s * L * 24.0) * smoothstep(0.04, 0.2, s));
+}
+void main(){
+  float sN = vLeaf.x, v = vLeaf.y, L = vLeaf.z, u = sN * L;
+  vec3 V = normalize(cameraPosition - vPw);
+  vec3 N = normalize(vNw); if (dot(N, V) < 0.0) N = -N;           // the side facing us
+  float e = bladeW(sN, L) - abs(v);
+  float mid = exp(-sq(v / (0.004 + 0.006 * (1.0 - sN))));
+  float lat = pow(abs(sin((u - abs(v) * 1.5) * 34.0)), 22.0) * smoothstep(0.0, 0.012, e) * smoothstep(0.002, 0.012, abs(v));
+  float vein = max(mid, lat * 0.6);
+  float back = clamp(-dot(N, uBack), 0.0, 1.0);
+  float fwd = pow(clamp(dot(-V, uBack), 0.0, 1.0), 10.0) * uAir;   // no light through the blade while it lies on the desk
+  vec3 trans = uTrans * (0.5 * back + 4.5 * fwd) * (1.0 - 0.65 * vein) * (0.8 + 0.4 * n2(vec2(u, v) * 42.0));
+  vec3 base = mix(uBase0, uBase1, sN);
+  float kd = max(dot(N, uKey), 0.0);
+  vec3 c = base * (0.18 + uLit * kd) * vec3(1.0, 0.93, 0.82) + uBase1 * 0.5 * vein * kd;
+  c += vec3(1.0, 0.92, 0.78) * uSpec * pow(max(dot(N, normalize(uKey + V)), 0.0), 50.0);
+  c += trans;
+  float edge = 1.0 - smoothstep(0.0, 0.0065, e);
+  c += uEdge * edge * (0.35 + 2.6 * fwd);                         // serrated rim catching the light
+  c += vec3(0.6, 1.0, 0.4) * 2.4 * uScanA * exp(-sq((vLy - uScanY) / 0.012));
+  c += uEm;
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
 
 /* =========================================================
    THE DESK (hero) — seen from straight above, like Oryzo's cutting-mat
@@ -235,23 +306,30 @@ export function createOrb(canvas) {
   const sway = new THREE.Group();     // idle float
   root.add(tilt); tilt.add(sway); scene.add(root);
 
-  /* --- the leaf --- */
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: 0x8cc63f, metalness: .25, roughness: .26, clearcoat: 1, clearcoatRoughness: .12,
-    envMapIntensity: .75, emissive: 0x0c1a02,
-  });
+  /* --- the leaf: realistic sativa fan leaf (ported from the cosmos repo's leaf shader) --- */
+  const leafU = {
+    uKey: { value: new THREE.Vector3(-3.5, 4.5, 9).normalize() },
+    uBack: { value: new THREE.Vector3(.12, .3, -1).normalize() },
+    uBase0: { value: new THREE.Vector3() }, uBase1: { value: new THREE.Vector3() },
+    uTrans: { value: new THREE.Vector3() }, uEdge: { value: new THREE.Vector3() },
+    uSpec: { value: .35 }, uEm: { value: new THREE.Vector3() }, uLit: { value: 1 }, uAir: { value: 0 },
+    uScanY: { value: 2 }, uScanA: { value: 0 },
+  };
+  const leafMat = new THREE.ShaderMaterial({ uniforms: leafU, vertexShader: LEAF_VERT, fragmentShader: LEAF_FRAG, side: THREE.DoubleSide });
+  leafMat.shadowSide = THREE.DoubleSide;
   const leaf = new THREE.Group();
-  for (const [deg, r] of BLADES) {
-    const m = new THREE.Mesh(bladeGeometry(L0 * r), mat);
-    m.rotation.z = -deg * Math.PI / 180;
+  for (const [th, r] of LEAFLETS) {
+    const m = new THREE.Mesh(leafletGeometry(th, r), leafMat);
     m.castShadow = true;
     leaf.add(m);
   }
-  // the bright point where the blades meet
-  const coreMat = new THREE.MeshBasicMaterial({ color: 0xf4ffd8 });
-  const core = new THREE.Mesh(new THREE.SphereGeometry(.035, 24, 16), coreMat);
-  core.position.z = .03;
-  leaf.add(core);
+  // the petiole (stalk) the leaflets grow from
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x2f5a17, roughness: .55 });
+  const stem = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, .02, 0), new THREE.Vector3(.015, -.45, .07), new THREE.Vector3(.04, -.95, .16)]), 40, .013, 10, false), stemMat);
+  stem.castShadow = true;
+  leaf.add(stem);
+  leaf.scale.setScalar(L0);
   leaf.position.y = -LEAF_CY;
   sway.add(leaf);
 
@@ -376,11 +454,21 @@ export function createOrb(canvas) {
     // camera drifts with the pointer for a little parallax over the desk
     camera.position.set(mx * .35, -my * .25, 10); camera.lookAt(0, 0, 0);
 
-    mat.color.setRGB(...L.col); mat.emissive.setRGB(...L.em);
-    mat.metalness = L.metal; mat.roughness = L.rough;
+    // leaf look: dark top surface, light glowing through the blade once it's off the desk, bright serrated rim
+    const c = L.col, airy = 1 - deskK;
+    leafU.uBase0.value.set(c[0] * .17, c[1] * .17, c[2] * .17);
+    leafU.uBase1.value.set(c[0] * .36, c[1] * .36, c[2] * .36);
+    const tk = .85 * airy * (1 - L.metal * .55);   // light through the blade (less for metallic looks)
+    leafU.uTrans.value.set(c[0] * tk, c[1] * tk, c[2] * tk);
+    leafU.uEdge.value.set(L.rimC[0], L.rimC[1], L.rimC[2]).multiplyScalar(.25 + .75 * airy);
+    leafU.uSpec.value = .35 + L.metal * 1.1;
+    leafU.uEm.value.fromArray(L.em);
+    leafU.uAir.value = airy;
+    leafU.uLit.value = 1.25 + deskK * .35;          // daylight on the desk, moodier in space
+    const ph = (t / 7) % 1;                          // lab scan line sweeping down every 7s (only in space)
+    leafU.uScanY.value = 1.12 + (-.6 - 1.12) * Math.min(1, ph / .55);
+    leafU.uScanA.value = (ph < .5 ? 1 : Math.max(0, 1 - (ph - .5) / .1)) * airy * L.scan * .6;
     rim.color.setRGB(...L.rimC);
-    coreMat.color.copy(tmpC.setRGB(...L.rimC).lerp(new THREE.Color(1, 1, 1), .6));
-    core.scale.setScalar(Math.max(.5, L.core));
     heartU.uC.value.fromArray(L.rimC); heartU.uG.value = .55 * L.core;
     glowU.uC.value.fromArray(L.glowC); glowU.uG.value = L.glow * (1 - deskK * .75);
     heartU.uG.value *= (1 - deskK * .5);
@@ -408,9 +496,8 @@ export function createOrb(canvas) {
     // screen-space positions of the 7 blade tips (for the feature callouts)
     tips() {
       root.updateMatrixWorld(true);
-      return BLADES.map(([deg, r], i) => {
-        const a = -deg * Math.PI / 180, len = L0 * r;
-        const v = new THREE.Vector3(-Math.sin(a) * len, Math.cos(a) * len, -len * .16).applyMatrix4(leaf.matrixWorld).project(camera);
+      return LEAF_TIPS.map(tip => {
+        const v = tip.clone().applyMatrix4(leaf.matrixWorld).project(camera);
         return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];
       });
     },
